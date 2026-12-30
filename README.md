@@ -7,7 +7,7 @@ GTA6 迅雷云盘公开分享的云端实时目录网页。页面、样式、脚
 - GitHub Pages：https://hwescon.github.io/gta6-xunlei-share/
 - 迅雷原分享：https://pan.xunlei.com/s/VP9xQsLWrkue2YXwM1yiCyOeA1?pwd=4ivj
 
-GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare Worker、本机服务或浏览器插件。GitHub Actions 约每 10 分钟匿名读取迅雷公开分享的目录信息并重新发布 Pages；电脑关机后也能继续更新。只要当前网络能打开 GitHub Pages，就能读取最新目录。
+GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare Worker、本机服务或浏览器插件。GitHub Actions 约每 5 分钟匿名读取迅雷公开分享的目录信息并重新发布 Pages（GitHub 的定时队列可能有几分钟延迟，页面每 30 秒会读取一次最新快照）；电脑关机后也能继续更新。只要当前网络能打开 GitHub Pages，就能读取最新目录。
 
 如果 `data/live.json` 暂时读取失败，页面会保留上一次可用数据并提示重试；直接下载的 HTML 仍可显示构建时内嵌的离线快照。
 
@@ -29,7 +29,7 @@ GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare
 ## 维护说明
 
 - GitHub Pages 的 Source 设置为 **GitHub Actions**。
-- 工作流 `.github/workflows/deploy.yml` 会在定时任务（约每 10 分钟）、手动运行或推送 `index.html` 时执行。
+- 工作流 `.github/workflows/deploy.yml` 会在定时任务（约每 5 分钟）、手动运行或推送 `index.html` 时执行。
 - 工作流运行 `scripts/sync-pages.mjs`（纯 Node 22，无浏览器依赖）生成 `dist/data/live.json`，再与 `index.html` 一起部署到 GitHub Pages。
 - 页面数据与页面同源：`https://hwescon.github.io/gta6-xunlei-share/data/live.json`。
 - 更新页面时重新运行本地构建，上传新的 `index.html` 即可；工作流文件或脚本有改动时也需同步上传仓库。
