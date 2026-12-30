@@ -301,7 +301,7 @@
     return d && Array.isArray(d.items) ? d : null;
   }
 
-  // 读取 GitHub Pages 上的整树目录快照（由 GitHub Actions 每 5 分钟匿名抓取一次）。
+  // 读取 GitHub Pages 上的整树目录快照（由 GitHub Actions 约每 6 分钟匿名抓取一次）。
   function fetchSnapshot() {
     var ctrl = new AbortController();
     var timer = setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT_MS);
@@ -368,7 +368,7 @@
     } else {
       els.dirCount.textContent = '';
     }
-    els.footStatus.textContent = '云端快照：' + formatTime(state.lastSync) + ' · 后台约每 5 分钟自动更新，页面每 ' + (AUTO_REFRESH_MS / 1000) + ' 秒重新读取';
+    els.footStatus.textContent = '云端快照：' + formatTime(state.lastSync) + ' · 后台约每 6 分钟自动更新，页面每 ' + (AUTO_REFRESH_MS / 1000) + ' 秒重新读取';
   }
 
   function skeletonHtml(count) {

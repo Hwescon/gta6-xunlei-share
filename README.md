@@ -7,7 +7,7 @@ GTA6 迅雷云盘公开分享的云端实时目录网页。页面、样式、脚
 - GitHub Pages：https://hwescon.github.io/gta6-xunlei-share/
 - 迅雷原分享：https://pan.xunlei.com/s/VP9xQsLWrkue2YXwM1yiCyOeA1?pwd=4ivj
 
-GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare Worker、本机服务或浏览器插件。GitHub Actions 约每 5 分钟匿名读取迅雷公开分享的目录信息并重新发布 Pages（GitHub 的定时队列可能有几分钟延迟，页面每 30 秒会读取一次最新快照）；电脑关机后也能继续更新。只要当前网络能打开 GitHub Pages，就能读取最新目录。
+GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare Worker、本机服务或浏览器插件。GitHub Actions 约每 6 分钟匿名读取迅雷公开分享的目录信息并重新发布 Pages，页面每 30 秒会读取一次最新快照；电脑关机后也能继续更新。只要当前网络能打开 GitHub Pages，就能读取最新目录。
 
 如果 `data/live.json` 暂时读取失败，页面会保留上一次可用数据并提示重试；直接下载的 HTML 仍可显示构建时内嵌的离线快照。
 
@@ -22,14 +22,14 @@ GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare
 ## 文件信息
 
 - 入口文件：`index.html`
-- 大小：86,385 字节
-- SHA-256：`851f0a2b34221ea750cc2670aa6e4a950c570045f62c92ca8e38f5d55a38efce`
-- 内嵌离线快照：89 个目录、336 项，抓取时间 `2026-12-30T07:18:17.449Z`
+- 大小：86,386 字节
+- SHA-256：`1054062c62d33ad4463ed26821a0aecde40416f68e61e6926d0a6ff7b7753fbf`
+- 内嵌离线快照：89 个目录、336 项，抓取时间 `2026-12-30T07:39:59.007Z`
 
 ## 维护说明
 
 - GitHub Pages 的 Source 设置为 **GitHub Actions**。
-- 工作流 `.github/workflows/deploy.yml` 会在定时任务（约每 5 分钟）、手动运行或推送 `index.html` 时执行。
+- 工作流 `.github/workflows/deploy.yml` 会在手动运行或推送 `index.html` 时执行。手动触发的一次运行成功后，最后一步会等待约 5 分半，再用仓库内置的 `GITHUB_TOKEN` 触发下一次 `workflow_dispatch`，形成约 6 分钟一轮的自动刷新链；这避免了 GitHub 原生 `schedule` 定时触发长时间不执行的问题。工作流会检查是否已有其他手动触发运行，避免重复分叉。
 - 工作流运行 `scripts/sync-pages.mjs`（纯 Node 22，无浏览器依赖）生成 `dist/data/live.json`，再与 `index.html` 一起部署到 GitHub Pages。
 - 页面数据与页面同源：`https://hwescon.github.io/gta6-xunlei-share/data/live.json`。
 - 更新页面时重新运行本地构建，上传新的 `index.html` 即可；工作流文件或脚本有改动时也需同步上传仓库。
