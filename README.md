@@ -1,32 +1,38 @@
 # GTA6 资源分享目录 · 迅雷云盘
 
-GTA6 迅雷云盘公开分享的实时目录网页。仓库入口 `index.html` 与 Cloudflare Worker 线上页面使用同一份构建产物，支持目录浏览、搜索、排序、移动端显示和 30 秒自动刷新。
+GTA6 迅雷云盘公开分享的云端实时目录网页。页面、样式、脚本和离线兜底快照都在同一个 `index.html` 中，支持目录浏览、搜索、排序、移动端显示和约 30 秒自动刷新。
 
 ## 在线地址
 
 - GitHub Pages：https://hwescon.github.io/gta6-xunlei-share/
-- Cloudflare Worker：https://gta6-xunlei-live.darkened-cardamom.workers.dev/
 - 迅雷原分享：https://pan.xunlei.com/s/VP9xQsLWrkue2YXwM1yiCyOeA1?pwd=4ivj
 
-GitHub Pages 页面直接调用 Cloudflare Worker 的公共只读接口 `/api/listing?fid=<目录ID>` 获取当前目录；Worker 从迅雷公开分享接口实时读取目录元数据。因此电脑关机、本机没有运行任何服务时，两个地址仍然可以刷新目录。接口临时不可用时，页面会显示内嵌快照并允许重试。
+GitHub Pages 直接从同一域名读取 `data/live.json`，不依赖 Cloudflare Worker、本机服务或浏览器插件。GitHub Actions 约每 10 分钟匿名读取迅雷公开分享的目录信息并重新发布 Pages；电脑关机后也能继续更新。只要当前网络能打开 GitHub Pages，就能读取最新目录。
+
+如果 `data/live.json` 暂时读取失败，页面会保留上一次可用数据并提示重试；直接下载的 HTML 仍可显示构建时内嵌的离线快照。
 
 ## 功能
 
 - 单文件 HTML，内嵌页面样式、脚本与离线目录快照。
 - 逐层进入文件夹、面包屑导航、返回上一级、搜索与排序。
 - 文件大小、类型、更新时间和移动端适配。
-- 当前目录每 30 秒自动刷新，也可手动刷新。
-- 点击文件“下载”会打开迅雷原分享中包含该文件的文件夹。
+- 当前目录每 30 秒读取一次最新云端快照，也可手动刷新。
+- 点击文件“下载”会打开迅雷原分享中包含该文件的对应文件夹（使用 `folder_id` 深链）。
 
 ## 文件信息
 
 - 入口文件：`index.html`
-- 大小：87,002 字节
-- SHA-256：`ed0dddd95914a5e76f7bd85a25cc4b3ba4b19181a9d7a761bfbdd054673207a5`
+- 大小：86,385 字节
+- SHA-256：`851f0a2b34221ea750cc2670aa6e4a950c570045f62c92ca8e38f5d55a38efce`
+- 内嵌离线快照：89 个目录、336 项，抓取时间 `2026-12-30T07:18:17.449Z`
 
 ## 维护说明
 
-GitHub Pages 和 Cloudflare Worker 是两套独立托管，改动不会自动互相同步。更新页面时，需要重新构建同一份 HTML，并分别上传到 GitHub 仓库与部署到 Worker；如果只更新了 Worker 的接口逻辑，也请确认 GitHub Pages 页面的 API 地址仍可访问。
+- GitHub Pages 的 Source 设置为 **GitHub Actions**。
+- 工作流 `.github/workflows/deploy.yml` 会在定时任务（约每 10 分钟）、手动运行或推送 `index.html` 时执行。
+- 工作流运行 `scripts/sync-pages.mjs`（纯 Node 22，无浏览器依赖）生成 `dist/data/live.json`，再与 `index.html` 一起部署到 GitHub Pages。
+- 页面数据与页面同源：`https://hwescon.github.io/gta6-xunlei-share/data/live.json`。
+- 更新页面时重新运行本地构建，上传新的 `index.html` 即可；工作流文件或脚本有改动时也需同步上传仓库。
 
 页面仅索引公开分享中的文件名、大小等目录信息，不缓存或代理文件内容；下载仍前往迅雷云盘官方页面。本仓库不包含任何迅雷账号凭据。
 
@@ -36,4 +42,5 @@ PowerShell：
 
 ```powershell
 Get-FileHash -Algorithm SHA256 .\index.html
+curl.exe -sS -o NUL -w "%{http_code} %{size_download}`n" https://hwescon.github.io/gta6-xunlei-share/data/live.json
 ```
