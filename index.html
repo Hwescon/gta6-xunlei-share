@@ -19,7 +19,6 @@
     --neon-cyan: #66d9ff;
     --glass-border: rgba(255, 255, 255, .18);
   }
-  @property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; background: #130821; }
@@ -73,7 +72,7 @@
   /* ---------- 毛玻璃主卡片 ---------- */
   main { width: min(1080px, calc(100% - 48px)); margin: 24px auto 34px; position: relative; z-index: 1; animation: panel-in .72s cubic-bezier(.22, .8, .22, 1) backwards; }
   .panel {
-    --tilt-x: 0deg; --tilt-y: 0deg; --pointer-x: 50%; --pointer-y: 50%; --fx-opacity: 0;
+    --pointer-x: 50%; --pointer-y: 50%; --fx-opacity: 0;
     position: relative; overflow: hidden; border-radius: 28px;
     border: 1px solid rgba(255, 255, 255, .22);
     background:
@@ -87,17 +86,13 @@
       0 0 46px -30px rgba(102, 217, 255, .35),
       inset 0 1px 0 rgba(255, 255, 255, .24),
       inset 0 -1px 0 rgba(255, 255, 255, .05);
-    transform: perspective(1400px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-    transform-origin: 50% 50%; transform-style: preserve-3d;
-    transition: transform .55s cubic-bezier(.16, .84, .24, 1), box-shadow .35s ease;
-    will-change: transform;
+    transition: box-shadow .35s ease;
   }
-  .panel.is-tilting { transition-duration: .13s, .35s; }
   .panel::before {
     content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 1px; z-index: 2; pointer-events: none;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .62), rgba(255, 180, 245, .55), transparent);
   }
-  /* 光标跟随：屏幕混合的柔和径向光斑 + 只在边框上显形的局部提亮 */
+  /* 光标跟随：屏幕混合的柔和径向光斑 + 只在边框上显形的局部提亮（只有光影，面板不旋转、不倾斜） */
   .glass-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; opacity: var(--fx-opacity); transition: opacity .32s ease; }
   .glass-spot {
     position: absolute; inset: 0; border-radius: inherit; mix-blend-mode: screen;
@@ -190,25 +185,22 @@
   .row.is-updated { background: linear-gradient(90deg, rgba(91, 175, 255, .075) 0%, rgba(236, 54, 233, .055) 48%, rgba(255, 255, 255, .018) 100%); }
   .row:hover { background: linear-gradient(90deg, rgba(255, 255, 255, .115) 0%, rgba(255, 255, 255, .07) 55%, rgba(255, 255, 255, .035) 100%); box-shadow: inset 3px 0 0 rgba(255, 108, 230, .68); }
   .row:last-child { border-bottom: 1px solid var(--line); }
-  /* 更新文件夹：静态霓虹描边 + 沿圆角边框循环流动的 Border Beam */
+  /* 更新文件夹：静态霓虹底光 + SVG 虚线描边沿圆角边框按弧长匀速循环 */
   .row.is-updated::after {
     content: ""; position: absolute; inset: 2px 1px; z-index: 0; border-radius: 17px; pointer-events: none;
     border: 1px solid rgba(255, 142, 236, .22);
     box-shadow: inset 0 0 24px -12px rgba(236, 54, 233, .62), 0 0 16px -10px rgba(102, 217, 255, .55);
   }
-  .row.is-updated::before {
-    content: ""; position: absolute; inset: 2px 1px; z-index: 0; border-radius: 17px; padding: 1.6px; pointer-events: none;
-    background: conic-gradient(from var(--beam-angle), transparent 0deg 268deg, rgba(102, 217, 255, .08) 288deg, rgba(102, 217, 255, .88) 322deg, rgba(255, 255, 255, .98) 338deg, rgba(255, 79, 216, .96) 353deg, transparent 360deg);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    filter: drop-shadow(0 0 5px rgba(255, 102, 228, .62));
-    animation: border-beam-spin 3.8s linear infinite;
-    animation-delay: calc(var(--row-i, 0) * -0.41s);
-  }
   .row.is-updated > * { position: relative; z-index: 1; }
-  @keyframes border-beam-spin { to { --beam-angle: 360deg; } }
+  .row.is-updated > .update-beam { position: absolute; inset: 2px 1px; width: calc(100% - 2px); height: calc(100% - 4px); z-index: 1; overflow: visible; pointer-events: none; }
+  .update-beam rect {
+    x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: 16px; ry: 16px;
+    fill: none; stroke-width: 1.7px; vector-effect: non-scaling-stroke; stroke-linecap: round;
+    stroke-dasharray: 18 82;
+    filter: drop-shadow(0 0 5px rgba(255, 102, 228, .62));
+    animation: border-beam-flow 4s linear infinite;
+  }
+  @keyframes border-beam-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
   .rows.rows-enter .row { animation: row-in .48s cubic-bezier(.22, .8, .22, 1) both; animation-delay: calc(var(--row-i, 0) * 32ms + 90ms); }
   @keyframes row-in {
     from { opacity: 0; transform: translateY(12px); }
@@ -769,7 +761,9 @@
         var statusText = updateInfo ? '有更新' : '无更新';
         var statusClass = updateInfo ? 'is-new' : 'is-same';
         var statusTitle = updateInfo ? ('检测到内容更新 · ' + updateInfo.time) : '与上次同步记录相比暂无变化';
+        var beamSvg = updateInfo ? '<svg class="update-beam" aria-hidden="true" focusable="false"><defs><linearGradient id="beam-grad-' + i + '" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#66d9ff"/><stop offset="48%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ff4fd8"/></linearGradient></defs><rect pathLength="100" stroke="url(#beam-grad-' + i + ')"/></svg>' : '';
         html += '<div class="row folder' + (updateInfo ? ' is-updated' : '') + '" style="--row-i:' + order + '" data-updated="' + (updateInfo ? 'true' : 'false') + '">' +
+          beamSvg +
           '<div class="entry-main" data-action="open" data-index="' + i + '"><span class="entry-icon folder" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.2 7.4A2.4 2.4 0 0 1 5.6 5h3.6c.6 0 1.2.25 1.66.7l1.24 1.3H18.4A2.4 2.4 0 0 1 20.8 9.4v6.7a2.4 2.4 0 0 1-2.4 2.4H5.6a2.4 2.4 0 0 1-2.4-2.4V7.4Z" opacity=".96"/></svg></span>' +
           '<span class="entry-title-wrap"><button type="button" class="entry-title entry-link" data-action="open" data-index="' + i + '" title="打开文件夹：' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '</button>' +
           '<span class="update-badge ' + statusClass + '" title="' + escapeHtml(statusTitle) + '" aria-label="' + statusText + '">' + statusText + '</span></span></div>' +
@@ -797,22 +791,17 @@
     renderRows();
   }
 
-  // 面板跟随：柔和径向光斑、边框局部提亮、随光标轻微 3D 倾斜（最多 3.2°）。
+  // 面板光影：柔和径向光斑与边框局部提亮跟随光标；只更新光影位置，不对面板做旋转或 3D 倾斜。
   function initGlassMotion() {
     var panel = document.querySelector('.panel');
     if (!panel) return;
-    var MAX_TILT_DEG = 3.2;
     var raf = 0, pending = null, active = false;
     function apply() {
       raf = 0;
       if (!pending) return;
       var x = pending.x, y = pending.y;
-      var rx = Math.round((0.5 - y) * 2 * MAX_TILT_DEG * 100) / 100;
-      var ry = Math.round((x - 0.5) * 2 * MAX_TILT_DEG * 100) / 100;
       panel.style.setProperty('--pointer-x', (x * 100).toFixed(2) + '%');
       panel.style.setProperty('--pointer-y', (y * 100).toFixed(2) + '%');
-      panel.style.setProperty('--tilt-x', rx.toFixed(2) + 'deg');
-      panel.style.setProperty('--tilt-y', ry.toFixed(2) + 'deg');
       panel.style.setProperty('--fx-opacity', '1');
     }
     function move(ev) {
@@ -821,7 +810,7 @@
       if (!rect.width || !rect.height) return;
       var x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
       var y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
-      if (!active) { active = true; panel.classList.add('is-tilting'); }
+      active = true;
       pending = { x: x, y: y };
       if (!raf) raf = window.requestAnimationFrame(apply);
     }
@@ -829,9 +818,6 @@
       if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
       pending = null;
       active = false;
-      panel.classList.remove('is-tilting');
-      panel.style.setProperty('--tilt-x', '0deg');
-      panel.style.setProperty('--tilt-y', '0deg');
       panel.style.setProperty('--pointer-x', '50%');
       panel.style.setProperty('--pointer-y', '50%');
       panel.style.setProperty('--fx-opacity', '0');
@@ -841,7 +827,7 @@
     panel.addEventListener('pointerleave', reset);
     panel.addEventListener('pointercancel', reset);
     window.addEventListener('blur', reset);
-    window.__gta6Fx = { MAX_TILT_DEG: MAX_TILT_DEG, panel: panel, reset: reset };
+    window.__gta6Fx = { panel: panel, reset: reset };
   }
 
   // 拉取整树快照；成功后立即显示当前目录，失败则保留上一次可用数据。
