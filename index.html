@@ -19,6 +19,7 @@
     --neon-cyan: #66d9ff;
     --glass-border: rgba(255, 255, 255, .18);
   }
+  @property --beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; background: #130821; }
@@ -70,8 +71,9 @@
     filter: drop-shadow(0 0 14px rgba(255, 84, 211, .42));
   }
   /* ---------- 毛玻璃主卡片 ---------- */
-  main { width: min(1080px, calc(100% - 48px)); margin: 24px auto 34px; position: relative; z-index: 1; }
+  main { width: min(1080px, calc(100% - 48px)); margin: 24px auto 34px; position: relative; z-index: 1; animation: panel-in .72s cubic-bezier(.22, .8, .22, 1) backwards; }
   .panel {
+    --tilt-x: 0deg; --tilt-y: 0deg; --pointer-x: 50%; --pointer-y: 50%; --fx-opacity: 0;
     position: relative; overflow: hidden; border-radius: 28px;
     border: 1px solid rgba(255, 255, 255, .22);
     background:
@@ -85,11 +87,30 @@
       0 0 46px -30px rgba(102, 217, 255, .35),
       inset 0 1px 0 rgba(255, 255, 255, .24),
       inset 0 -1px 0 rgba(255, 255, 255, .05);
-    animation: panel-in .72s cubic-bezier(.22, .8, .22, 1) both;
+    transform: perspective(1400px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transform-origin: 50% 50%; transform-style: preserve-3d;
+    transition: transform .55s cubic-bezier(.16, .84, .24, 1), box-shadow .35s ease;
+    will-change: transform;
   }
+  .panel.is-tilting { transition-duration: .13s, .35s; }
   .panel::before {
     content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 1px; z-index: 2; pointer-events: none;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .62), rgba(255, 180, 245, .55), transparent);
+  }
+  /* 光标跟随：屏幕混合的柔和径向光斑 + 只在边框上显形的局部提亮 */
+  .glass-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; opacity: var(--fx-opacity); transition: opacity .32s ease; }
+  .glass-spot {
+    position: absolute; inset: 0; border-radius: inherit; mix-blend-mode: screen;
+    background: radial-gradient(430px circle at var(--pointer-x) var(--pointer-y), rgba(255, 255, 255, .155) 0%, rgba(255, 192, 248, .105) 20%, rgba(126, 210, 255, .065) 40%, rgba(126, 210, 255, .02) 58%, transparent 74%);
+  }
+  .glass-edge {
+    position: absolute; inset: 0; border-radius: inherit; padding: 1.6px;
+    background: radial-gradient(260px circle at var(--pointer-x) var(--pointer-y), rgba(255, 255, 255, .98) 0%, rgba(255, 214, 252, .96) 10%, rgba(124, 225, 255, .92) 25%, rgba(255, 105, 228, .72) 43%, rgba(134, 106, 255, .28) 62%, transparent 82%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    filter: drop-shadow(0 0 7px rgba(255, 116, 232, .48));
   }
   @keyframes panel-in {
     from { opacity: 0; transform: translateY(20px) scale(.976); }
@@ -161,18 +182,56 @@
   .list-head .col-actions { text-align: right; }
   .rows { padding-bottom: 6px; }
   .row {
+    position: relative; isolation: isolate;
     display: grid; grid-template-columns: minmax(0, 1fr) 124px 170px; align-items: center; column-gap: 10px;
     padding: 0 24px; min-height: 78px; border-top: 1px solid var(--line);
     transition: background .22s ease, box-shadow .22s ease;
   }
+  .row.is-updated { background: linear-gradient(90deg, rgba(91, 175, 255, .075) 0%, rgba(236, 54, 233, .055) 48%, rgba(255, 255, 255, .018) 100%); }
   .row:hover { background: linear-gradient(90deg, rgba(255, 255, 255, .115) 0%, rgba(255, 255, 255, .07) 55%, rgba(255, 255, 255, .035) 100%); box-shadow: inset 3px 0 0 rgba(255, 108, 230, .68); }
   .row:last-child { border-bottom: 1px solid var(--line); }
+  /* 更新文件夹：静态霓虹描边 + 沿圆角边框循环流动的 Border Beam */
+  .row.is-updated::after {
+    content: ""; position: absolute; inset: 2px 1px; z-index: 0; border-radius: 17px; pointer-events: none;
+    border: 1px solid rgba(255, 142, 236, .22);
+    box-shadow: inset 0 0 24px -12px rgba(236, 54, 233, .62), 0 0 16px -10px rgba(102, 217, 255, .55);
+  }
+  .row.is-updated::before {
+    content: ""; position: absolute; inset: 2px 1px; z-index: 0; border-radius: 17px; padding: 1.6px; pointer-events: none;
+    background: conic-gradient(from var(--beam-angle), transparent 0deg 268deg, rgba(102, 217, 255, .08) 288deg, rgba(102, 217, 255, .88) 322deg, rgba(255, 255, 255, .98) 338deg, rgba(255, 79, 216, .96) 353deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    filter: drop-shadow(0 0 5px rgba(255, 102, 228, .62));
+    animation: border-beam-spin 3.8s linear infinite;
+    animation-delay: calc(var(--row-i, 0) * -0.41s);
+  }
+  .row.is-updated > * { position: relative; z-index: 1; }
+  @keyframes border-beam-spin { to { --beam-angle: 360deg; } }
   .rows.rows-enter .row { animation: row-in .48s cubic-bezier(.22, .8, .22, 1) both; animation-delay: calc(var(--row-i, 0) * 32ms + 90ms); }
   @keyframes row-in {
     from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
   }
   .entry-main { display: flex; align-items: center; gap: 15px; min-width: 0; }
+  .entry-title-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-width: 0; flex: 1 1 auto; }
+  .entry-title-wrap .entry-title { flex: 0 1 auto; max-width: 100%; }
+  .update-badge {
+    display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; height: 21px; padding: 0 8px 0 7px; border-radius: 999px;
+    border: 1px solid transparent; font-size: 10.5px; font-weight: 700; line-height: 1; letter-spacing: .04em; white-space: nowrap;
+  }
+  .update-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+  .update-badge.is-new {
+    color: #fff; border-color: rgba(255, 205, 250, .55);
+    background: linear-gradient(135deg, rgba(236, 54, 233, .48), rgba(78, 140, 255, .42));
+    box-shadow: 0 0 14px rgba(236, 54, 233, .36), inset 0 1px 0 rgba(255, 255, 255, .26);
+    text-shadow: 0 1px 3px rgba(20, 0, 40, .36);
+  }
+  .update-badge.is-new::before { background: #8affdf; box-shadow: 0 0 7px #39f0a7; animation: update-pulse 1.8s ease-in-out infinite; }
+  .update-badge.is-same { color: rgba(234, 223, 255, .50); border-color: rgba(255, 255, 255, .085); background: rgba(255, 255, 255, .05); font-weight: 600; }
+  .update-badge.is-same::before { background: rgba(226, 212, 255, .46); }
+  @keyframes update-pulse { 0%, 100% { opacity: .55; transform: scale(.82); } 50% { opacity: 1; transform: scale(1.18); } }
   .entry-icon { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px; display: grid; place-items: center; user-select: none; transition: box-shadow .25s ease, transform .25s ease; }
   .entry-icon.folder {
     color: #fff;
@@ -277,6 +336,8 @@
     .list-head { display: none; }
     .row { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 15px 13px; column-gap: 10px; row-gap: 3px; min-height: 78px; }
     .entry-main { gap: 12px; }
+    .entry-title-wrap { gap: 4px 6px; }
+    .update-badge { height: 19px; padding: 0 6px 0 5px; font-size: 9.5px; gap: 4px; }
     .entry-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; }
     .entry-icon.folder svg { width: 22px; height: 22px; }
     .entry-title { font-size: 13.5px; }
@@ -302,9 +363,6 @@
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .panel { background: linear-gradient(148deg, rgba(55, 26, 92, .94) 0%, rgba(31, 14, 62, .95) 100%); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  }
 </style>
 </head>
 <body>
@@ -319,6 +377,7 @@
 
 <main>
   <section class="panel" aria-label="GTA6 分享目录">
+    <div class="glass-fx" aria-hidden="true"><span class="glass-spot"></span><span class="glass-edge"></span></div>
     <div class="toolbar">
       <button class="back-btn" id="backBtn" type="button" title="返回上一级">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
@@ -365,6 +424,8 @@
   var FID_RE = /^(0|[A-Za-z0-9_-]{1,128})$/;
   var AUTO_REFRESH_MS = 30000;
   var REQUEST_TIMEOUT_MS = 20000;
+  var UPDATE_TTL_MS = 72 * 60 * 60 * 1000;
+  var UPDATE_LEDGER_KEY = 'gta6-folder-updates-v1:' + ENTRY_FID;
 
   var state = {
     snapshot: JSON.parse(JSON.stringify(FALLBACK)),
@@ -376,7 +437,8 @@
     refreshing: false,
     error: null,
     lastSync: null,
-    lastCheck: null
+    lastCheck: null,
+    updates: Object.create(null)
   };
   var activeFetch = { promise: null };
 
@@ -455,6 +517,114 @@
   function formatFolderSize(fid) {
     var total = folderSize(fid);
     return total === null ? '—' : formatSize(total);
+  }
+  // 更新判断：迅雷分享接口没有可靠的更新时间（updatedAt 恒为 0），
+  // 因此给每个文件夹的整棵子树计算内容指纹，与上次记录或页面内嵌的旧快照比较。
+  function hashToken(input) {
+    var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (var i = 0; i < input.length; i++) {
+      var c = input.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+      h2 = (h2 << 13) | (h2 >>> 19);
+    }
+    return (h1 >>> 0).toString(36) + '-' + (h2 >>> 0).toString(36) + '-' + input.length.toString(36);
+  }
+  var fingerprintCache = { snapshot: null, hashes: null };
+  function folderFingerprints(snapshot) {
+    if (fingerprintCache.snapshot === snapshot && fingerprintCache.hashes) return fingerprintCache.hashes;
+    var dirs = snapshot && snapshot.directories ? snapshot.directories : {};
+    var memo = Object.create(null);
+    var visiting = Object.create(null);
+    function walk(fid) {
+      if (!fid) return null;
+      if (Object.prototype.hasOwnProperty.call(memo, fid)) return memo[fid];
+      if (visiting[fid]) return null;
+      var dir = dirs[fid];
+      if (!dir || !Array.isArray(dir.items)) return null;
+      visiting[fid] = true;
+      var parts = [];
+      for (var i = 0; i < dir.items.length; i++) {
+        var it = dir.items[i];
+        if (!it) continue;
+        if (it.kind === 'folder') {
+          var childFid = it.fid || it.id || '';
+          var sub = walk(childFid);
+          parts.push('D|' + childFid + '|' + (it.name || '') + '|' + (sub === null ? '?' : sub));
+        } else if (it.kind === 'file') {
+          parts.push('F|' + (it.id || '') + '|' + (it.name || '') + '|' + (Number(it.size) || 0) + '|' + (it.ext || ''));
+        }
+      }
+      visiting[fid] = false;
+      parts.sort();
+      memo[fid] = 'v1-' + hashToken(parts.join('\u001f'));
+      return memo[fid];
+    }
+    Object.keys(dirs).forEach(function (fid) { walk(fid); });
+    fingerprintCache = { snapshot: snapshot, hashes: memo };
+    return memo;
+  }
+  var memoryLedger = null;
+  function readUpdateLedger() {
+    try {
+      var raw = window.localStorage.getItem(UPDATE_LEDGER_KEY);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && obj.v === 1 && obj.folders && typeof obj.folders === 'object') return obj;
+      }
+    } catch (e) {}
+    return memoryLedger;
+  }
+  function writeUpdateLedger(ledger) {
+    memoryLedger = ledger;
+    try { window.localStorage.setItem(UPDATE_LEDGER_KEY, JSON.stringify(ledger)); } catch (e) {}
+  }
+  function applyUpdateStatus(nextSnapshot) {
+    var nowMs = Date.parse(nextSnapshot && nextSnapshot.capturedAt) || Date.now();
+    var nowIso = new Date(nowMs).toISOString();
+    var hashes = folderFingerprints(nextSnapshot);
+    var ledger = readUpdateLedger();
+    var previousHashes = Object.create(null);
+    var hasBaseline = false;
+    if (ledger && ledger.folders) {
+      Object.keys(ledger.folders).forEach(function (fid) {
+        var rec = ledger.folders[fid];
+        if (rec && typeof rec.hash === 'string') {
+          previousHashes[fid] = rec.hash;
+          if (rec.hash) hasBaseline = true;
+        }
+      });
+    }
+    // 第一次访问：拿页面内嵌的旧快照当基线，首次联网同步即可标出真实变化。
+    if (!hasBaseline) {
+      var baseHashes = folderFingerprints(state.snapshot);
+      Object.keys(baseHashes).forEach(function (fid) { previousHashes[fid] = baseHashes[fid]; });
+    }
+    var nextUpdates = Object.create(null);
+    var nextFolders = Object.create(null);
+    var nowWall = Date.now();
+    Object.keys(hashes).forEach(function (fid) {
+      var current = hashes[fid];
+      if (!current) return;
+      var prevRec = ledger && ledger.folders ? ledger.folders[fid] : null;
+      var prevUpdatedMs = prevRec && prevRec.updatedAt ? Date.parse(prevRec.updatedAt) : 0;
+      var updatedMs = 0;
+      if (previousHashes[fid] !== current) updatedMs = nowMs;
+      else if (isFinite(prevUpdatedMs) && prevUpdatedMs > 0) updatedMs = prevUpdatedMs;
+      if (updatedMs && nowWall - updatedMs > UPDATE_TTL_MS) updatedMs = 0;
+      var updatedIso = updatedMs ? new Date(updatedMs).toISOString() : null;
+      if (updatedIso) nextUpdates[fid] = updatedIso;
+      nextFolders[fid] = { hash: current, updatedAt: updatedIso };
+    });
+    state.updates = nextUpdates;
+    writeUpdateLedger({ v: 1, share: ENTRY_FID, capturedAt: nextSnapshot.capturedAt || nowIso, savedAt: new Date(nowWall).toISOString(), folders: nextFolders });
+  }
+  function folderUpdateInfo(fid) {
+    var iso = state.updates && state.updates[fid];
+    if (!iso) return null;
+    var ms = Date.parse(iso);
+    if (!isFinite(ms) || Date.now() - ms > UPDATE_TTL_MS) return null;
+    return { iso: iso, time: formatTime(iso) };
   }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function formatTime(iso, withDate) {
@@ -588,23 +758,28 @@
     var downloadUrl = escapeHtml(shareFolderUrl(state.fid));
     var rowKey = state.fid + '|' + state.items.map(function (it) {
       return it.kind === 'folder'
-        ? 'd:' + (it.fid || '') + ':' + (it.name || '') + ':' + formatFolderSize(it.fid)
+        ? 'd:' + (it.fid || '') + ':' + (it.name || '') + ':' + formatFolderSize(it.fid) + ':' + ((folderUpdateInfo(it.fid) || {}).iso || '0')
         : 'f:' + (it.name || '') + ':' + (it.size || 0);
     }).join('|');
     if (rowKey === lastRowsKey) return;
     state.items.forEach(function (it, i) {
       var order = Math.min(i, 14);
       if (it.kind === 'folder') {
-        html += '<div class="row folder" style="--row-i:' + order + '">' +
+        var updateInfo = folderUpdateInfo(it.fid);
+        var statusText = updateInfo ? '有更新' : '无更新';
+        var statusClass = updateInfo ? 'is-new' : 'is-same';
+        var statusTitle = updateInfo ? ('检测到内容更新 · ' + updateInfo.time) : '与上次同步记录相比暂无变化';
+        html += '<div class="row folder' + (updateInfo ? ' is-updated' : '') + '" style="--row-i:' + order + '" data-updated="' + (updateInfo ? 'true' : 'false') + '">' +
           '<div class="entry-main" data-action="open" data-index="' + i + '"><span class="entry-icon folder" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.2 7.4A2.4 2.4 0 0 1 5.6 5h3.6c.6 0 1.2.25 1.66.7l1.24 1.3H18.4A2.4 2.4 0 0 1 20.8 9.4v6.7a2.4 2.4 0 0 1-2.4 2.4H5.6a2.4 2.4 0 0 1-2.4-2.4V7.4Z" opacity=".96"/></svg></span>' +
-          '<button type="button" class="entry-title entry-link" data-action="open" data-index="' + i + '" title="打开文件夹：' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '</button></div>' +
+          '<span class="entry-title-wrap"><button type="button" class="entry-title entry-link" data-action="open" data-index="' + i + '" title="打开文件夹：' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '</button>' +
+          '<span class="update-badge ' + statusClass + '" title="' + escapeHtml(statusTitle) + '" aria-label="' + statusText + '">' + statusText + '</span></span></div>' +
           '<span class="col-size">' + formatFolderSize(it.fid) + '</span>' +
           '<span class="col-actions"><button type="button" class="row-action folder-open" data-action="open" data-index="' + i + '" title="打开文件夹">打开<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></span>' +
           '</div>';
       } else {
         html += '<div class="row file" style="--row-i:' + order + '">' +
           '<div class="entry-main"><span class="entry-icon file" aria-hidden="true">' + escapeHtml(extOf(it)) + '</span>' +
-          '<a class="entry-title entry-link" href="' + downloadUrl + '" target="_blank" rel="noopener" title="前往迅雷云盘原分享中打开：' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '</a></div>' +
+          '<span class="entry-title-wrap"><a class="entry-title entry-link" href="' + downloadUrl + '" target="_blank" rel="noopener" title="前往迅雷云盘原分享中打开：' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '</a></span></div>' +
           '<span class="col-size">' + formatSize(it.size) + '</span>' +
           '<span class="col-actions"><a class="row-action file-download" href="' + downloadUrl + '" target="_blank" rel="noopener" title="前往迅雷云盘原分享中该文件所在目录">下载<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg></a></span>' +
           '</div>';
@@ -622,6 +797,53 @@
     renderRows();
   }
 
+  // 面板跟随：柔和径向光斑、边框局部提亮、随光标轻微 3D 倾斜（最多 3.2°）。
+  function initGlassMotion() {
+    var panel = document.querySelector('.panel');
+    if (!panel) return;
+    var MAX_TILT_DEG = 3.2;
+    var raf = 0, pending = null, active = false;
+    function apply() {
+      raf = 0;
+      if (!pending) return;
+      var x = pending.x, y = pending.y;
+      var rx = Math.round((0.5 - y) * 2 * MAX_TILT_DEG * 100) / 100;
+      var ry = Math.round((x - 0.5) * 2 * MAX_TILT_DEG * 100) / 100;
+      panel.style.setProperty('--pointer-x', (x * 100).toFixed(2) + '%');
+      panel.style.setProperty('--pointer-y', (y * 100).toFixed(2) + '%');
+      panel.style.setProperty('--tilt-x', rx.toFixed(2) + 'deg');
+      panel.style.setProperty('--tilt-y', ry.toFixed(2) + 'deg');
+      panel.style.setProperty('--fx-opacity', '1');
+    }
+    function move(ev) {
+      if (ev.pointerType === 'touch') return;
+      var rect = panel.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      var y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+      if (!active) { active = true; panel.classList.add('is-tilting'); }
+      pending = { x: x, y: y };
+      if (!raf) raf = window.requestAnimationFrame(apply);
+    }
+    function reset() {
+      if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
+      pending = null;
+      active = false;
+      panel.classList.remove('is-tilting');
+      panel.style.setProperty('--tilt-x', '0deg');
+      panel.style.setProperty('--tilt-y', '0deg');
+      panel.style.setProperty('--pointer-x', '50%');
+      panel.style.setProperty('--pointer-y', '50%');
+      panel.style.setProperty('--fx-opacity', '0');
+    }
+    panel.addEventListener('pointerenter', move);
+    panel.addEventListener('pointermove', move);
+    panel.addEventListener('pointerleave', reset);
+    panel.addEventListener('pointercancel', reset);
+    window.addEventListener('blur', reset);
+    window.__gta6Fx = { MAX_TILT_DEG: MAX_TILT_DEG, panel: panel, reset: reset };
+  }
+
   // 拉取整树快照；成功后立即显示当前目录，失败则保留上一次可用数据。
   function refreshCurrent() {
     if (activeFetch.promise) return activeFetch.promise;
@@ -632,6 +854,7 @@
     if (!state.items) renderRows();
     var p = fetchSnapshot()
       .then(function (snap) {
+        applyUpdateStatus(snap);
         state.snapshot = snap;
         var dir = currentCachedDir(state.fid);
         state.items = dir ? normalizeListingItems(dir.items) : [];
@@ -727,6 +950,8 @@
     refreshCurrent();
   });
 
+  initGlassMotion();
+
   setInterval(function () {
     if (document.visibilityState === 'visible' && state.mode !== 'connecting' && state.items) refreshCurrent();
   }, AUTO_REFRESH_MS);
@@ -745,7 +970,7 @@
     state.mode = 'connecting';
     render();
     refreshCurrent();
-    window.__gta6Live = { state: state, refreshCurrent: refreshCurrent, navigateTo: navigateTo, formatSize: formatSize, folderSize: folderSize, formatFolderSize: formatFolderSize, shareFolderUrl: shareFolderUrl, DATA_URL: DATA_URL };
+    window.__gta6Live = { state: state, refreshCurrent: refreshCurrent, navigateTo: navigateTo, formatSize: formatSize, folderSize: folderSize, formatFolderSize: formatFolderSize, shareFolderUrl: shareFolderUrl, folderFingerprints: folderFingerprints, applyUpdateStatus: applyUpdateStatus, UPDATE_TTL_MS: UPDATE_TTL_MS, DATA_URL: DATA_URL };
   })();
 })();
 </script>
